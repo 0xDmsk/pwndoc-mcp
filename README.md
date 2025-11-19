@@ -1,14 +1,16 @@
 # pwndoc-mcp-server
 
-**A Model-Context-Protocol (MCP) server for interacting with a `pwndoc-ng` instance.**
+**A Model-Context-Protocol (MCP) server for interacting with `pwndoc-ng` and `pwndoc` instances.**
 
-This project provides a wrapper around the `pwndoc-ng` API, exposing its functionalities as a set of tools that can be used by any MCP-compatible client. This allows for programmatic control over audits, vulnerabilities, reports, and more.
+This project provides a wrapper around the `pwndoc-ng` and `pwndoc` APIs, exposing their functionalities as a set of tools that can be used by any MCP-compatible client. This allows for programmatic control over audits, vulnerabilities, reports, and more.
 
-This project is not officially affiliated with the `pwndoc-ng` project. It is a community-driven effort to enable programmatic interaction with `pwndoc-ng`.
+This project is not officially affiliated with the `pwndoc-ng` or `pwndoc` projects. It is a community-driven effort to enable programmatic interaction with `pwndoc-ng` and `pwndoc`.
 
-## About pwndoc-ng
+## About pwndoc-ng and pwndoc
 
 [pwndoc-ng](https://github.com/pwndoc/pwndoc) is a web-based application designed to streamline the reporting process for penetration testers. It acts as a collaborative vulnerability database and a pentest reporting tool, aiming to reduce the time spent on documentation and increase efficiency in penetration testing workflows.
+
+The original [pwndoc](https://github.com/pwndoc/pwndoc) is the predecessor to `pwndoc-ng`. While `pwndoc-ng` is a complete rewrite, the API remains largely compatible. This MCP server should work with both versions.
 
 ## Features
 
