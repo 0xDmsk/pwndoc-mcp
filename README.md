@@ -142,8 +142,13 @@ The following tools are available, grouped by category:
 
 ## Disclaimer
 
-This project is not an official `pwndoc-ng` project. It is a community-driven effort and is not supported by the `pwndoc-ng` developers.
+This project is not an official `pwndoc` and/or `pwndoc-ng` project. It is a community-driven effort and is not supported by the `pwndoc` and/or `pwndoc-ng` developers.
 
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+# Support
+
+If you would like to help me and sponsor this project, or just show your love, you can [:coffee: Buy me a coffee](https://buymeacoffee.com/dmsk)
+
