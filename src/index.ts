@@ -12,13 +12,30 @@ import FormData from "form-data";
 const PWNDOC_URL = process.env.PWNDOC_URL || "https://host.docker.internal:8443";
 let PWNDOC_TOKEN: string | null = null; // Will be set after login
 
+// Helper to build request body with only defined fields
+function buildBody(fields: Record<string, any>): Record<string, any> {
+  const body: Record<string, any> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== undefined) {
+      body[key] = value;
+    }
+  }
+  return body;
+}
+
 // Helper function to make API requests
 async function pwndocRequest(
   endpoint: string,
   method: string = "GET",
   body?: any
 ) {
-  const headers: Record<string, string> = {};
+  if (!PWNDOC_TOKEN) {
+    throw new Error("Not authenticated. Call the 'login' tool first.");
+  }
+
+  const headers: Record<string, string> = {
+    Cookie: `token=JWT ${PWNDOC_TOKEN}`,
+  };
   let bodyToSend: any;
 
   if (body instanceof FormData) {
@@ -26,10 +43,6 @@ async function pwndocRequest(
   } else if (body) {
     headers["Content-Type"] = "application/json";
     bodyToSend = JSON.stringify(body);
-  }
-  
-  if (PWNDOC_TOKEN) {
-    headers["Cookie"] = `token=JWT ${PWNDOC_TOKEN}`;
   }
 
   const response = await fetch(`${PWNDOC_URL}/api${endpoint}`, {
@@ -61,7 +74,11 @@ async function pwndocRequest(
     throw new Error(errorDetail);
   }
 
-  return await response.json();
+  const contentType = response.headers.get("content-type");
+  if (contentType && contentType.includes("application/json")) {
+    return await response.json();
+  }
+  return null;
 }
 
 // Create MCP server
@@ -882,21 +899,49 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 });
 
 // Handle tool calls
-// Handle tool calls
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  // Destructure name and arguments from the request params
   const { name, arguments: argsRaw } = request.params;
-
-  // Type assertion: The 'arguments' property is guaranteed to be an object 
-  // when a tool is called via the MCP protocol. Assert it as a Record<string, any>.
   const args: Record<string, any> = argsRaw as Record<string, any>;
-  
-  // You can also add an explicit check to be defensive:
+
   if (!args) {
     throw new Error(`Tool call received without required arguments for tool: ${name}`);
   }
 
   try {
+    // Handle login/logout before auth guard since they manage the token
+    if (name === "login") {
+      const username = process.env.PWNDOC_USER;
+      const password = process.env.PWNDOC_PASS;
+
+      if (!username || !password) {
+        throw new Error("PWNDOC_USER and PWNDOC_PASS environment variables must be set.");
+      }
+
+      const loginResponse = await fetch(`${PWNDOC_URL}/api/users/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (!loginResponse.ok) {
+        throw new Error(`Login failed: ${loginResponse.status} ${loginResponse.statusText}`);
+      }
+
+      const loginData = await loginResponse.json();
+      PWNDOC_TOKEN = loginData.datas.token;
+
+      return {
+        content: [{ type: "text", text: "Login successful. Token stored in memory." }],
+      };
+    }
+
+    if (name === "logout") {
+      PWNDOC_TOKEN = null;
+      return {
+        content: [{ type: "text", text: "Logout successful. Token removed from memory." }],
+      };
+    }
+
     switch (name) {
       case "list_audits":
         const audits = await pwndocRequest("/audits");
@@ -921,11 +966,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "create_audit":
-        const newAudit = await pwndocRequest("/audits", "POST", {
+        const newAudit = await pwndocRequest("/audits", "POST", buildBody({
           name: args.name,
           language: args.language || "en",
           auditType: args.auditType || "Penetration Testing Report",
-        });
+        }));
         return {
           content: [
             {
@@ -949,14 +994,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       case "add_vulnerability_to_audit":
         const result = await pwndocRequest(
           `/audits/${args.audit_id}/findings`,
-          "POST", { 
+          "POST",
+          buildBody({
             title: args.title,
             category: args.category,
             description: args.description,
             observation: args.observation,
             remediation: args.remediation,
             references: args.references,
-          },
+          }),
         );
         return {
           content: [
@@ -993,12 +1039,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "create_client":
-        const newClient = await pwndocRequest("/clients", "POST", {
+        const newClient = await pwndocRequest("/clients", "POST", buildBody({
           name: args.name,
           contact: args.contact,
           email: args.email,
           phone: args.phone,
-        });
+        }));
         return {
           content: [
             {
@@ -1020,12 +1066,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_client":
-        const updatedClient = await pwndocRequest(`/clients/${args.client_id}`, "PUT", {
+        const updatedClient = await pwndocRequest(`/clients/${args.client_id}`, "PUT", buildBody({
           name: args.name,
           contact: args.contact,
           email: args.email,
           phone: args.phone,
-        });
+        }));
         return {
           content: [
             {
@@ -1047,9 +1093,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "create_company":
-        const newCompany = await pwndocRequest("/companies", "POST", {
+        const newCompany = await pwndocRequest("/companies", "POST", buildBody({
           name: args.name,
-        });
+        }));
         return {
           content: [
             {
@@ -1071,9 +1117,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_company":
-        const updatedCompany = await pwndocRequest(`/companies/${args.company_id}`, "PUT", {
+        const updatedCompany = await pwndocRequest(`/companies/${args.company_id}`, "PUT", buildBody({
           name: args.name,
-        });
+        }));
         return {
           content: [
             {
@@ -1183,14 +1229,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_vulnerability":
-        const updatedVulnerability = await pwndocRequest(`/vulnerabilities/${args.vulnerability_id}`, "PUT", {
+        const updatedVulnerability = await pwndocRequest(`/vulnerabilities/${args.vulnerability_id}`, "PUT", buildBody({
           title: args.title,
           category: args.category,
           description: args.description,
           observation: args.observation,
           remediation: args.remediation,
           references: args.references,
-        });
+        }));
         return {
           content: [
             {
@@ -1223,14 +1269,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "create_user":
-        const newUser = await pwndocRequest("/users", "POST", {
+        const newUser = await pwndocRequest("/users", "POST", buildBody({
           username: args.username,
           firstname: args.firstname,
           lastname: args.lastname,
           email: args.email,
           role: args.role,
           password: args.password,
-        });
+        }));
         return {
           content: [
             {
@@ -1252,13 +1298,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_user":
-        const updatedUser = await pwndocRequest(`/users/${args.user_id}`, "PUT", {
+        const updatedUser = await pwndocRequest(`/users/${args.user_id}`, "PUT", buildBody({
           username: args.username,
           firstname: args.firstname,
           lastname: args.lastname,
           email: args.email,
           role: args.role,
-        });
+        }));
         return {
           content: [
             {
@@ -1308,10 +1354,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_template":
-        const updatedTemplate = await pwndocRequest(`/templates/${args.template_id}`, "PUT", {
+        const updatedTemplate = await pwndocRequest(`/templates/${args.template_id}`, "PUT", buildBody({
           name: args.name,
           description: args.description,
-        });
+        }));
         return {
           content: [
             {
@@ -1322,11 +1368,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_audit":
-        const updatedAudit = await pwndocRequest(`/audits/${args.audit_id}`, "PUT", {
+        const updatedAudit = await pwndocRequest(`/audits/${args.audit_id}`, "PUT", buildBody({
           name: args.name,
           language: args.language,
           auditType: args.auditType,
-        });
+        }));
         return {
           content: [
             {
@@ -1340,14 +1386,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const updatedFinding = await pwndocRequest(
           `/audits/${args.audit_id}/findings/${args.finding_id}`,
           "PUT",
-          {
+          buildBody({
             title: args.title,
             category: args.category,
             description: args.description,
             observation: args.observation,
             remediation: args.remediation,
             references: args.references,
-          }
+          }),
         );
         return {
           content: [
@@ -1418,14 +1464,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "create_vulnerability_in_database":
-        const newVulnerability = await pwndocRequest("/vulnerabilities", "POST", {
+        const newVulnerability = await pwndocRequest("/vulnerabilities", "POST", buildBody({
           title: args.title,
           category: args.category,
           description: args.description,
           observation: args.observation,
           remediation: args.remediation,
           references: args.references,
-        });
+        }));
         return {
           content: [
             {
@@ -1462,10 +1508,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_settings":
-        const updatedSettings = await pwndocRequest("/settings", "PUT", {
+        const updatedSettings = await pwndocRequest("/settings", "PUT", buildBody({
           reportTitle: args.reportTitle,
           reportLogo: args.reportLogo,
-        });
+        }));
         return {
           content: [
             {
@@ -1487,60 +1533,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
 
       case "update_my_profile":
-        const updatedProfile = await pwndocRequest("/me", "PUT", {
+        const updatedProfile = await pwndocRequest("/me", "PUT", buildBody({
           username: args.username,
           firstname: args.firstname,
           lastname: args.lastname,
           email: args.email,
-        });
+        }));
         return {
           content: [
             {
               type: "text",
               text: `Profile updated successfully: ${JSON.stringify(updatedProfile, null, 2)}`,
-            },
-          ],
-        };
-
-      case "login":
-        const username = process.env.PWNDOC_USER;
-        const password = process.env.PWNDOC_PASS;
-
-        if (!username || !password) {
-          throw new Error("PWNDOC_USER and PWNDOC_PASS environment variables must be set.");
-        }
-
-        const loginResponse = await fetch(`${PWNDOC_URL}/api/users/token`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ username, password }),
-        });
-
-        if (!loginResponse.ok) {
-          throw new Error(`Login failed: ${loginResponse.status} ${loginResponse.statusText}`);
-        }
-
-        const loginData = await loginResponse.json();
-        PWNDOC_TOKEN = loginData.datas.token;
-
-        return {
-          content: [
-            {
-              type: "text",
-              text: "Login successful. Token stored in memory.",
-            },
-          ],
-        };
-
-      case "logout":
-        PWNDOC_TOKEN = null;
-        return {
-          content: [
-            {
-              type: "text",
-              text: "Logout successful. Token removed from memory.",
             },
           ],
         };

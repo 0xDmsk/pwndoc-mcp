@@ -2,7 +2,7 @@
 
 # --- Configuration (Error Checking) ---
 
-if [ -z "$PWNDOC_USER" ] || [ -z "$PWNDOC_PASS" ] || [ -z "$PWNDOC_URL"]; then
+if [ -z "$PWNDOC_USER" ] || [ -z "$PWNDOC_PASS" ] || [ -z "$PWNDOC_URL" ]; then
   echo "Error: PWNDOC_USER, PWNDOC_PASS and PWNDOC_URL environment variables must be set." >&2
   exit 1
 fi

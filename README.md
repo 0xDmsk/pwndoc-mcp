@@ -8,7 +8,7 @@ This project is not officially affiliated with the `pwndoc-ng` or `pwndoc` proje
 
 ## About pwndoc-ng and pwndoc
 
-[pwndoc-ng](https://github.com/pwndoc/pwndoc) is a web-based application designed to streamline the reporting process for penetration testers. It acts as a collaborative vulnerability database and a pentest reporting tool, aiming to reduce the time spent on documentation and increase efficiency in penetration testing workflows.
+[pwndoc-ng](https://github.com/pwndoc-ng/pwndoc-ng) is a web-based application designed to streamline the reporting process for penetration testers. It acts as a collaborative vulnerability database and a pentest reporting tool, aiming to reduce the time spent on documentation and increase efficiency in penetration testing workflows.
 
 The original [pwndoc](https://github.com/pwndoc/pwndoc) is the predecessor to `pwndoc-ng`. While `pwndoc-ng` is a complete rewrite, the API remains largely compatible. This MCP server should work with both versions.
 
@@ -63,13 +63,18 @@ For local development, you can run the server without Docker using `tsx`.
 2.  **Set Environment Variables:**
 
     *   `PWNDOC_URL`: The URL of your `pwndoc-ng` instance.
-    *   `PWNDOC_TOKEN`: Your `pwndoc-ng` API token.
+    *   `PWNDOC_USER`: Your `pwndoc-ng` username with admin rights.
+    *   `PWNDOC_PASS`: Your `pwndoc-ng` password.
 
 3.  **Run the development server:**
 
     ```bash
     npm run dev
     ```
+
+4.  **Authenticate:** Call the `login` tool to authenticate before using other tools.
+
+> **Note:** The `create_template`, `import_audit`, and `upload_image` tools read files from the local filesystem. When running via Docker, you must mount a volume to make files accessible to the container.
 
 ## Available Tools
 

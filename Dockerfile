@@ -36,13 +36,7 @@ RUN npm install --omit=dev
 # 3. Copy built code
 COPY --from=builder /app/dist ./dist
 
-# Define environment variables (use ARG if you want to pass PWNDOC_TOKEN during build, but ENV is fine for runtime)
-# The Linter warning about PWNDOC_TOKEN is valid for security, but necessary for the container.
-# It's recommended to pass sensitive data via --secret or runtime environment variables in production.
 ENV PWNDOC_URL="https://host.docker.internal:8443"
-ENV PWNDOC_TOKEN="" 
 
-EXPOSE 3000
-
-# Run the MCP server
+# Run the MCP server (uses stdio transport, no port needed)
 CMD ["node", "dist/index.js"]
