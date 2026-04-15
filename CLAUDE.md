@@ -40,6 +40,8 @@ The entire server lives in a single file: `src/index.ts`.
 - All tool responses use `{ content: [{ type: "text", text: ... }], isError?: boolean }` format
 - File uploads (images, audit imports, templates) use `form-data` library with FormData payloads and require filesystem access — when running in Docker, volumes must be mounted
 - ESM project (`"type": "module"` in package.json) with Node16 module resolution
+- **Markdown-to-HTML conversion** — The `markdownToHtml()` helper (using the `marked` library) is applied to all rich-text fields: `description`, `observation`, `remediation`, `poc`, and `scope`. This is required because pwndoc-ng's TipTap/ProseMirror rich text editor expects HTML, not raw Markdown. The helper is idempotent: if the input already contains HTML tags it is returned unchanged. Plain-value fields (`title`, `category`, `references`, `cvssv3`, `remediationComplexity`, `priority`) are never converted.
+- **Finding/audit-specific fields** — `poc` (Proofs tab), `scope` (Affected Assets, Details tab), `cvssv3` (CVSS v3.1 vector string), `remediationComplexity` (1=Easy, 2=Medium, 3=Complex), and `priority` (1=Low, 2=Medium, 3=High, 4=Urgent) are supported by `add_vulnerability_to_audit` and `update_finding_in_audit`. `cvssv3` is also available on the database tools (`create_vulnerability_in_database`, `update_vulnerability`). All new fields are optional.
 
 **Tool categories:** Authentication (2), Audits (10), Clients (4), Companies (4), Vulnerabilities (5), Users (4), Templates (4), Data/Reference Lists (8), Images (1), Settings/Profile (4)
 

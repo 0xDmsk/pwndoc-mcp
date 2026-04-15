@@ -7,10 +7,19 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import FormData from "form-data";
+import { marked } from "marked";
 
 // Configuration
 const PWNDOC_URL = process.env.PWNDOC_URL || "https://host.docker.internal:8443";
 let PWNDOC_TOKEN: string | null = null; // Will be set after login
+
+// Helper to convert Markdown to HTML for TipTap/ProseMirror rich text fields.
+// If the text already contains HTML tags, it is returned unchanged (idempotent).
+function markdownToHtml(text: string): string {
+  if (!text) return text;
+  if (/<[a-z][\s\S]*>/i.test(text)) return text;
+  return marked.parse(text, { async: false }) as string;
+}
 
 // Helper to build request body with only defined fields
 function buildBody(fields: Record<string, any>): Record<string, any> {
@@ -172,15 +181,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
             description: {
               type: "string",
-              description: "Description of the vulnerability",
+              description: "Description of the vulnerability (supports Markdown, auto-converted to HTML)",
             },
             observation: {
               type: "string",
-              description: "Impact of the vulnerability",
+              description: "Impact of the vulnerability (supports Markdown, auto-converted to HTML)",
             },
             remediation: {
               type: "string",
-              description: "Remediation steps",
+              description: "Remediation steps (supports Markdown, auto-converted to HTML)",
             },
             references: {
               type: "array",
@@ -188,6 +197,26 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               items: {
                 type: "string",
               },
+            },
+            poc: {
+              type: "string",
+              description: "Proof of concept / evidence for the vulnerability (supports Markdown, auto-converted to HTML)",
+            },
+            scope: {
+              type: "string",
+              description: "Affected assets/scope (supports Markdown, auto-converted to HTML)",
+            },
+            cvssv3: {
+              type: "string",
+              description: "CVSS v3.1 vector string (e.g. 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L')",
+            },
+            remediationComplexity: {
+              type: "number",
+              description: "Remediation difficulty: 1=Easy, 2=Medium, 3=Complex",
+            },
+            priority: {
+              type: "number",
+              description: "Priority: 1=Low, 2=Medium, 3=High, 4=Urgent",
             },
           },
           required: ["title", "category", "description", "observation", "remediation", "references"],
@@ -437,15 +466,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
             description: {
               type: "string",
-              description: "New description for the vulnerability",
+              description: "New description for the vulnerability (supports Markdown, auto-converted to HTML)",
             },
             observation: {
               type: "string",
-              description: "New observation for the vulnerability",
+              description: "New observation for the vulnerability (supports Markdown, auto-converted to HTML)",
             },
             remediation: {
               type: "string",
-              description: "New remediation for the vulnerability",
+              description: "New remediation for the vulnerability (supports Markdown, auto-converted to HTML)",
             },
             references: {
               type: "array",
@@ -453,6 +482,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               items: {
                 type: "string",
               },
+            },
+            cvssv3: {
+              type: "string",
+              description: "CVSS v3.1 vector string (e.g. 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L')",
             },
           },
           required: ["vulnerability_id"],
@@ -678,15 +711,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
             description: {
               type: "string",
-              description: "New description for the finding",
+              description: "New description for the finding (supports Markdown, auto-converted to HTML)",
             },
             observation: {
               type: "string",
-              description: "New observation for the finding",
+              description: "New observation for the finding (supports Markdown, auto-converted to HTML)",
             },
             remediation: {
               type: "string",
-              description: "New remediation for the finding",
+              description: "New remediation for the finding (supports Markdown, auto-converted to HTML)",
             },
             references: {
               type: "array",
@@ -694,6 +727,26 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               items: {
                 type: "string",
               },
+            },
+            poc: {
+              type: "string",
+              description: "Proof of concept / evidence for the finding (supports Markdown, auto-converted to HTML)",
+            },
+            scope: {
+              type: "string",
+              description: "Affected assets/scope (supports Markdown, auto-converted to HTML)",
+            },
+            cvssv3: {
+              type: "string",
+              description: "CVSS v3.1 vector string (e.g. 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L')",
+            },
+            remediationComplexity: {
+              type: "number",
+              description: "Remediation difficulty: 1=Easy, 2=Medium, 3=Complex",
+            },
+            priority: {
+              type: "number",
+              description: "Priority: 1=Low, 2=Medium, 3=High, 4=Urgent",
             },
           },
           required: ["audit_id", "finding_id"],
@@ -783,15 +836,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
             description: {
               type: "string",
-              description: "Description of the vulnerability",
+              description: "Description of the vulnerability (supports Markdown, auto-converted to HTML)",
             },
             observation: {
               type: "string",
-              description: "Impact of the vulnerability",
+              description: "Impact of the vulnerability (supports Markdown, auto-converted to HTML)",
             },
             remediation: {
               type: "string",
-              description: "Remediation steps",
+              description: "Remediation steps (supports Markdown, auto-converted to HTML)",
             },
             references: {
               type: "array",
@@ -799,6 +852,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               items: {
                 type: "string",
               },
+            },
+            cvssv3: {
+              type: "string",
+              description: "CVSS v3.1 vector string (e.g. 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L')",
             },
           },
           required: ["title", "category", "description", "observation", "remediation", "references"],
@@ -998,10 +1055,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           buildBody({
             title: args.title,
             category: args.category,
-            description: args.description,
-            observation: args.observation,
-            remediation: args.remediation,
+            description: markdownToHtml(args.description),
+            observation: markdownToHtml(args.observation),
+            remediation: markdownToHtml(args.remediation),
             references: args.references,
+            poc: markdownToHtml(args.poc),
+            scope: markdownToHtml(args.scope),
+            cvssv3: args.cvssv3,
+            remediationComplexity: args.remediationComplexity,
+            priority: args.priority,
           }),
         );
         return {
@@ -1232,10 +1294,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const updatedVulnerability = await pwndocRequest(`/vulnerabilities/${args.vulnerability_id}`, "PUT", buildBody({
           title: args.title,
           category: args.category,
-          description: args.description,
-          observation: args.observation,
-          remediation: args.remediation,
+          description: markdownToHtml(args.description),
+          observation: markdownToHtml(args.observation),
+          remediation: markdownToHtml(args.remediation),
           references: args.references,
+          cvssv3: args.cvssv3,
         }));
         return {
           content: [
@@ -1389,10 +1452,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           buildBody({
             title: args.title,
             category: args.category,
-            description: args.description,
-            observation: args.observation,
-            remediation: args.remediation,
+            description: markdownToHtml(args.description),
+            observation: markdownToHtml(args.observation),
+            remediation: markdownToHtml(args.remediation),
             references: args.references,
+            poc: markdownToHtml(args.poc),
+            scope: markdownToHtml(args.scope),
+            cvssv3: args.cvssv3,
+            remediationComplexity: args.remediationComplexity,
+            priority: args.priority,
           }),
         );
         return {
@@ -1467,10 +1535,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const newVulnerability = await pwndocRequest("/vulnerabilities", "POST", buildBody({
           title: args.title,
           category: args.category,
-          description: args.description,
-          observation: args.observation,
-          remediation: args.remediation,
+          description: markdownToHtml(args.description),
+          observation: markdownToHtml(args.observation),
+          remediation: markdownToHtml(args.remediation),
           references: args.references,
+          cvssv3: args.cvssv3,
         }));
         return {
           content: [
