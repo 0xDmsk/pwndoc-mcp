@@ -958,11 +958,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 // Handle tool calls
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: argsRaw } = request.params;
-  const args: Record<string, any> = argsRaw as Record<string, any>;
-
-  if (!args) {
-    throw new Error(`Tool call received without required arguments for tool: ${name}`);
-  }
+  const args: Record<string, any> = (argsRaw ?? {}) as Record<string, any>;
 
   try {
     // Handle login/logout before auth guard since they manage the token

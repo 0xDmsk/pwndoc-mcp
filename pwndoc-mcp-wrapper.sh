@@ -1,9 +1,21 @@
 #!/bin/bash
 
+PWNDOC_ENV_FILE="${PWNDOC_ENV_FILE:-$HOME/.pwndoc-mcp.env}"
+
+# Load pwndoc variables from a dedicated env file when available.
+# If loading fails, fall back to the current process environment.
+if [ -f "$PWNDOC_ENV_FILE" ]; then
+  set -a
+  if ! . "$PWNDOC_ENV_FILE"; then
+    echo "Warning: Failed to load $PWNDOC_ENV_FILE. Falling back to existing environment variables." >&2
+  fi
+  set +a
+fi
+
 # --- Configuration (Error Checking) ---
 
 if [ -z "$PWNDOC_USER" ] || [ -z "$PWNDOC_PASS" ] || [ -z "$PWNDOC_URL" ]; then
-  echo "Error: PWNDOC_USER, PWNDOC_PASS and PWNDOC_URL environment variables must be set." >&2
+  echo "Error: PWNDOC_USER, PWNDOC_PASS and PWNDOC_URL must be set via $PWNDOC_ENV_FILE or the current environment." >&2
   exit 1
 fi
 
